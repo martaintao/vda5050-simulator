@@ -8,6 +8,7 @@
 - 标准 MQTT topic 路由
 - `connection` 在线/离线与 last will 配置
 - `Order` 接收与执行
+- 基础 `Order Update`
 - `InstantActions` 接收
 - `State` 发布
 - `Factsheet` 发布
@@ -34,7 +35,7 @@
 当前还未完整实现：
 
 - `connection` 的异常断开联调验证
-- 完整 `Order Update`
+- 完整 `Order Update` 连续性语义
 - 更细粒度的错误处理和拒单语义
 - 完整 blockingType 并发动作语义
 

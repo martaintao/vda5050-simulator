@@ -49,6 +49,8 @@ interface OrderEdgeInput {
 interface ActiveTraversal {
   totalDuration: number;
   elapsed: number;
+  endNodeId: string;
+  endNodeSequenceId: number;
   start: {
     x: number;
     y: number;
@@ -82,6 +84,8 @@ interface PendingRoute {
   segmentIndex: number;
 }
 
+const SUPPORTED_ACTION_TYPES = new Set(["lift", "lower", "pick", "drop", "wait"]);
+
 export class AgvRuntime {
   readonly state;
   readonly protocol;
@@ -92,6 +96,7 @@ export class AgvRuntime {
   private activeAction?: ActiveAction;
   private pendingActions: PendingAction[] = [];
   private pendingRoute?: PendingRoute;
+  private pendingRouteFromUpdate = false;
   private activeEdge?: OrderEdgeInput;
 
   constructor(readonly config: AgvConfig) {
@@ -153,8 +158,50 @@ export class AgvRuntime {
     nodes: OrderNodeInput[];
     edges: OrderEdgeInput[];
   }) {
-    this.protocol.handleOrder(order);
-    this.initializeTraversal(order.nodes, order.edges);
+    const unsupportedAction = this.findUnsupportedOrderAction(
+      order.nodes,
+      order.edges
+    );
+    if (unsupportedAction) {
+      this.state.errors = [
+        {
+          errorType: "unsupportedOrderAction",
+          errorDescription: "Unsupported order action received",
+          errorLevel: "WARNING",
+          errorReferences: [
+            {
+              referenceKey: "actionId",
+              referenceValue: unsupportedAction.actionId
+            },
+            {
+              referenceKey: "actionType",
+              referenceValue: unsupportedAction.actionType
+            }
+          ]
+        }
+      ];
+      return this.buildStateMessage();
+    }
+
+    const isUpdateOfCurrentOrder =
+      this.state.orderId !== "" && order.orderId === this.state.orderId;
+    const previousUpdateId = this.state.orderUpdateId;
+    const result = this.protocol.handleOrder(order);
+
+    if (result !== "accepted") {
+      return this.buildStateMessage();
+    }
+
+    if (
+      isUpdateOfCurrentOrder &&
+      order.orderUpdateId > previousUpdateId &&
+      (this.activeTraversal || this.activeAction || this.pendingRoute)
+    ) {
+      this.applyOrderUpdate(order.nodes, order.edges);
+    } else {
+      this.initializeTraversal(order.nodes, order.edges);
+    }
+
     return this.buildStateMessage();
   }
 
@@ -165,8 +212,10 @@ export class AgvRuntime {
       | "factsheetRequest"
       | "stateRequest"
       | "cancelOrder"
+      | string,
+    actionId?: string
   ): RuntimeResponse {
-    const result = this.protocol.handleInstantAction(actionType);
+    const result = this.protocol.handleInstantAction(actionType, actionId);
 
     if (result === "factsheet") {
       return {
@@ -196,13 +245,16 @@ export class AgvRuntime {
       return actions.flatMap((action) => {
         const actionType =
           typeof action.actionType === "string" ? action.actionType : "";
+        const actionId =
+          typeof action.actionId === "string" ? action.actionId : undefined;
         const response = this.handleInstantAction(
           actionType as
             | "startPause"
             | "stopPause"
             | "factsheetRequest"
             | "stateRequest"
-            | "cancelOrder"
+            | "cancelOrder",
+          actionId
         );
 
         if (response.kind === "factsheet") {
@@ -293,10 +345,10 @@ export class AgvRuntime {
 
     if (progress >= 1) {
       this.state.driving = false;
-      const nextNode = this.pendingRoute?.nodes[this.getActiveSegmentIndex() + 1];
-      this.state.lastNodeId = nextNode?.nodeId ?? this.state.lastNodeId;
+      this.state.lastNodeId =
+        this.activeTraversal.endNodeId ?? this.state.lastNodeId;
       this.state.lastNodeSequenceId =
-        nextNode?.sequenceId ?? this.state.lastNodeSequenceId;
+        this.activeTraversal.endNodeSequenceId ?? this.state.lastNodeSequenceId;
       this.activeTraversal = undefined;
 
       if (this.activeEdge?.actions?.length) {
@@ -324,6 +376,7 @@ export class AgvRuntime {
     nodes: OrderNodeInput[],
     edges: OrderEdgeInput[]
   ): void {
+    this.pendingRouteFromUpdate = false;
     this.pendingRoute = { nodes, edges, segmentIndex: 0 };
     const startNode = nodes[0];
 
@@ -363,6 +416,25 @@ export class AgvRuntime {
     }
 
     this.startTraversalAt(0);
+  }
+
+  private applyOrderUpdate(
+    nodes: OrderNodeInput[],
+    edges: OrderEdgeInput[]
+  ): void {
+    this.pendingRouteFromUpdate = true;
+    this.pendingRoute = { nodes, edges, segmentIndex: 0 };
+    this.state.nodeStates = [...nodes];
+    this.state.edgeStates = edges.length
+      ? [
+          {
+            edgeId: edges[0].edgeId,
+            sequenceId: edges[0].sequenceId,
+            released: edges[0].released
+          }
+        ]
+      : [];
+    this.activeEdge = edges[0];
   }
 
   private advanceAction(deltaSeconds: number): void {
@@ -420,6 +492,12 @@ export class AgvRuntime {
   }
 
   private finishTraversal(): void {
+    if (this.pendingRouteFromUpdate && this.pendingRoute) {
+      this.pendingRouteFromUpdate = false;
+      this.startTraversalAt(0);
+      return;
+    }
+
     const nextSegmentIndex = this.getActiveSegmentIndex() + 1;
 
     if (
@@ -469,6 +547,8 @@ export class AgvRuntime {
     this.activeTraversal = {
       totalDuration: this.behavior.calculateTravelDuration(length),
       elapsed: 0,
+      endNodeId: endNode.nodeId,
+      endNodeSequenceId: endNode.sequenceId,
       start,
       end
     };
@@ -485,5 +565,34 @@ export class AgvRuntime {
 
   private getActiveSegmentIndex(): number {
     return this.pendingRoute?.segmentIndex ?? 0;
+  }
+
+  private findUnsupportedOrderAction(
+    nodes: OrderNodeInput[],
+    edges: OrderEdgeInput[]
+  ): { actionId: string; actionType: string } | undefined {
+    for (const node of nodes) {
+      for (const action of node.actions ?? []) {
+        if (!SUPPORTED_ACTION_TYPES.has(action.actionType)) {
+          return {
+            actionId: action.actionId,
+            actionType: action.actionType
+          };
+        }
+      }
+    }
+
+    for (const edge of edges) {
+      for (const action of edge.actions ?? []) {
+        if (!SUPPORTED_ACTION_TYPES.has(action.actionType)) {
+          return {
+            actionId: action.actionId,
+            actionType: action.actionType
+          };
+        }
+      }
+    }
+
+    return undefined;
   }
 }
