@@ -111,6 +111,7 @@ npm run dev -- examples/simulator.config.json
 示例配置：
 
 - [examples/simulator.config.json](/Users/haitao/sourcecode/vda5050-simulator/examples/simulator.config.json)
+- [examples/messages/README.md](/Users/haitao/sourcecode/vda5050-simulator/examples/messages/README.md)
 
 核心字段：
 
@@ -274,6 +275,20 @@ mosquitto_sub -t 'uagv/v2/Demo/AGV-001/state'
 
 ```bash
 mosquitto_sub -t 'uagv/v2/Demo/AGV-001/connection'
+```
+
+### 直接从文件发送测试报文
+
+例如发送基础订单：
+
+```bash
+mosquitto_pub -t 'uagv/v2/Demo/AGV-001/order' -f examples/messages/orders/basic-order.json
+```
+
+例如发送暂停指令：
+
+```bash
+mosquitto_pub -t 'uagv/v2/Demo/AGV-001/instantActions' -f examples/messages/instant-actions/start-pause.json
 ```
 
 ### 使用 `mosquitto_pub` 发送 `stateRequest`
