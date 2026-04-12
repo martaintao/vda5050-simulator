@@ -1,0 +1,58 @@
+{
+  "headerId": 11,
+  "timestamp": "2026-04-12T00:02:00.000Z",
+  "version": "2.1.0",
+  "manufacturer": "Demo",
+  "serialNumber": "AGV-001",
+  "orderId": "order-node-action-001",
+  "orderUpdateId": 1,
+  "nodes": [
+    {
+      "nodeId": "n1",
+      "sequenceId": 0,
+      "released": true,
+      "nodePosition": {
+        "x": 0,
+        "y": 0,
+        "theta": 0,
+        "mapId": "virtual-map"
+      },
+      "actions": [
+        {
+          "actionId": "wait-001",
+          "actionType": "wait",
+          "blockingType": "HARD",
+          "actionParameters": [
+            {
+              "key": "duration",
+              "value": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeId": "n2",
+      "sequenceId": 2,
+      "released": true,
+      "nodePosition": {
+        "x": 8,
+        "y": 0,
+        "theta": 0,
+        "mapId": "virtual-map"
+      },
+      "actions": []
+    }
+  ],
+  "edges": [
+    {
+      "edgeId": "e1",
+      "sequenceId": 1,
+      "released": true,
+      "startNodeId": "n1",
+      "endNodeId": "n2",
+      "length": 8,
+      "actions": []
+    }
+  ]
+}

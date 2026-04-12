@@ -1,0 +1,14 @@
+{
+  "headerId": 32,
+  "timestamp": "2026-04-12T00:06:20.000Z",
+  "version": "2.1.0",
+  "manufacturer": "Demo",
+  "serialNumber": "AGV-001",
+  "actions": [
+    {
+      "actionId": "cancel-001",
+      "actionType": "cancelOrder",
+      "blockingType": "NONE"
+    }
+  ]
+}

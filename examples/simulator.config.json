@@ -1,0 +1,46 @@
+{
+  "brokerUrl": "mqtt://47.100.164.43:1883",
+  "stateIntervalMs": 1000,
+  "agvs": [
+    {
+      "manufacturer": "Demo",
+      "serialNumber": "AGV-001",
+      "version": "2.1.0",
+      "linearSpeed": 1.2,
+      "angularSpeed": 1.57,
+      "initialPosition": {
+        "x": 0,
+        "y": 0,
+        "theta": 0,
+        "mapId": "virtual-map"
+      },
+      "actionDurations": {
+        "lift": 3,
+        "lower": 3,
+        "wait": 5,
+        "pick": 8,
+        "drop": 8
+      }
+    },
+    {
+      "manufacturer": "Demo",
+      "serialNumber": "AGV-002",
+      "version": "2.1.0",
+      "linearSpeed": 1,
+      "angularSpeed": 1.2,
+      "initialPosition": {
+        "x": 5,
+        "y": 5,
+        "theta": 0,
+        "mapId": "virtual-map"
+      },
+      "actionDurations": {
+        "lift": 4,
+        "lower": 4,
+        "wait": 6,
+        "pick": 10,
+        "drop": 10
+      }
+    }
+  ]
+}

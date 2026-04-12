@@ -1,0 +1,24 @@
+{
+  "headerId": 22,
+  "timestamp": "2026-04-12T00:05:20.000Z",
+  "version": "2.1.0",
+  "manufacturer": "Demo",
+  "serialNumber": "AGV-001",
+  "orderId": "order-update-001",
+  "orderUpdateId": 1,
+  "nodes": [
+    {
+      "nodeId": "n1",
+      "sequenceId": 0,
+      "released": true,
+      "nodePosition": {
+        "x": 0,
+        "y": 0,
+        "theta": 0,
+        "mapId": "virtual-map"
+      },
+      "actions": []
+    }
+  ],
+  "edges": []
+}

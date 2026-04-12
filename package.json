@@ -1,0 +1,23 @@
+{
+  "name": "vda5050-simulator",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/index.ts",
+    "test": "vitest",
+    "test:run": "vitest run"
+  },
+  "dependencies": {
+    "ajv": "^8.15.0",
+    "mqtt": "^4.3.7"
+  },
+  "devDependencies": {
+    "@types/estree": "^1.0.8",
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.6.0",
+    "typescript": "5.5.4",
+    "vitest": "^1.5.2"
+  }
+}
