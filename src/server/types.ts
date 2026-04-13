@@ -16,6 +16,25 @@ export interface AgvSummary {
   errorCount: number;
 }
 
+export interface AgvDetail extends AgvSummary {
+  nodeStates: Array<{ nodeId: string; sequenceId: number; released: boolean }>;
+  edgeStates: Array<{ edgeId: string; sequenceId: number; released: boolean }>;
+  actionStates: Array<{
+    actionId: string;
+    actionType: string;
+    actionStatus: string;
+  }>;
+  errors: Array<{
+    errorType: string;
+    errorDescription: string;
+    errorLevel: "WARNING" | "FATAL";
+    errorReferences?: Array<{
+      referenceKey: string;
+      referenceValue: string;
+    }>;
+  }>;
+}
+
 export interface DashboardEvent {
   type: string;
   topic: string;
@@ -25,6 +44,6 @@ export interface DashboardEvent {
 }
 
 export interface DashboardStoreListener {
-  onAgvUpdate?(snapshot: AgvSummary): void;
+  onAgvUpdate?(snapshot: AgvDetail): void;
   onEvent?(event: DashboardEvent): void;
 }

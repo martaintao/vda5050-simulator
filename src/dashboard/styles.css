@@ -24,8 +24,11 @@ body {
 .dashboard-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   background: rgba(15, 23, 42, 0.92);
   border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  padding-inline: 20px;
+  min-height: 72px;
 }
 
 .dashboard-title,
@@ -34,26 +37,80 @@ body {
   margin: 0 !important;
 }
 
+.dashboard-header-inner {
+  min-width: 0;
+}
+
 .dashboard-subtitle {
   opacity: 0.72;
+  font-size: 13px;
+}
+
+.dashboard-nav {
+  min-width: 240px;
+  justify-content: flex-end;
+  background: transparent !important;
+  border-bottom: none !important;
 }
 
 .dashboard-content {
   padding: 24px;
   display: grid;
   gap: 20px;
+  min-height: calc(100vh - 72px);
+  box-sizing: border-box;
 }
 
 .dashboard-main {
   display: grid;
   grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.1fr);
   gap: 20px;
+  min-height: 0;
 }
 
 .dashboard-card {
-  min-height: 240px;
   border-radius: 18px;
   box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+}
+
+.dashboard-summary-card .ant-card-body {
+  padding: 16px 18px;
+}
+
+.dashboard-summary-card .ant-statistic-content {
+  font-size: 24px;
+}
+
+.dashboard-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dashboard-events-page {
+  display: grid;
+  gap: 16px;
+  min-height: 0;
+}
+
+.dashboard-page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dashboard-page-heading .ant-typography {
+  margin-bottom: 0;
+}
+
+.dashboard-events-card .ant-card-body {
+  padding: 12px;
+}
+
+.dashboard-main .dashboard-card {
+  min-height: calc(100vh - 250px);
 }
 
 @media (max-width: 960px) {
@@ -61,7 +118,22 @@ body {
     padding: 16px;
   }
 
+  .dashboard-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-block: 12px;
+  }
+
+  .dashboard-nav {
+    width: 100%;
+  }
+
   .dashboard-main {
     grid-template-columns: 1fr;
+  }
+
+  .dashboard-main .dashboard-card {
+    min-height: auto;
   }
 }

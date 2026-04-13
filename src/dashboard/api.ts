@@ -1,5 +1,5 @@
 import type {
-  DashboardAgvSummary,
+  DashboardAgvDetail,
   DashboardEvent,
   DashboardHealth,
   DashboardSocketMessage
@@ -19,7 +19,7 @@ export function fetchHealth() {
 }
 
 export function fetchAgvs() {
-  return fetchJson<DashboardAgvSummary[]>("/api/agvs");
+  return fetchJson<DashboardAgvDetail[]>("/api/agvs");
 }
 
 export function fetchEvents() {

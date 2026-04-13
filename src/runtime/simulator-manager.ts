@@ -30,7 +30,7 @@ export class SimulatorManager {
         config.serialNumber,
         this.createAdapter(config, mqttAdapter, brokerUrl)
       );
-      dashboardStore?.updateAgv(runtime.getSummary(false));
+      dashboardStore?.updateAgv(runtime.getDetail(false));
     }
     this.tickIntervalMs = tickIntervalMs;
     this.dashboardStore = dashboardStore;
@@ -72,7 +72,7 @@ export class SimulatorManager {
       await mqtt.publish(
         this.buildConnectionEnvelope(runtime, "ONLINE")
       );
-      this.dashboardStore?.updateAgv(runtime.getSummary(true));
+      this.dashboardStore?.updateAgv(runtime.getDetail(true));
       this.dashboardStore?.pushEvent({
         type: "connection",
         topic: connectionTopic,
@@ -132,7 +132,7 @@ export class SimulatorManager {
       }
 
       await mqtt.publish(this.buildConnectionEnvelope(runtime, "OFFLINE"));
-      this.dashboardStore?.updateAgv(runtime.getSummary(false));
+      this.dashboardStore?.updateAgv(runtime.getDetail(false));
       this.dashboardStore?.pushEvent({
         type: "connection",
         topic: buildTopic(
@@ -158,7 +158,7 @@ export class SimulatorManager {
       runtime.tick(deltaSeconds);
 
       const stateMessage = runtime.buildStateMessage();
-      this.dashboardStore?.updateAgv(runtime.getSummary(true));
+      this.dashboardStore?.updateAgv(runtime.getDetail(true));
       await mqtt.publish({
         topic: buildTopic(runtime.config.manufacturer, runtime.config.serialNumber, "state"),
         payload: JSON.stringify(stateMessage),

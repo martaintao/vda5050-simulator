@@ -1,4 +1,4 @@
-import { Card, Col, Row, Statistic } from "antd";
+import { Card, Col, Row, Statistic, Tag } from "antd";
 
 interface StatusBarProps {
   brokerUrl: string;
@@ -14,25 +14,34 @@ export function StatusBar({
   errorCount
 }: StatusBarProps) {
   return (
-    <Row gutter={[16, 16]}>
+    <Row gutter={[12, 12]}>
       <Col xs={24} sm={12} lg={6}>
-        <Card className="dashboard-card">
-          <Statistic title="Broker" value={brokerUrl} />
+        <Card className="dashboard-card dashboard-summary-card">
+          <Statistic
+            title="Broker"
+            value={brokerUrl}
+            valueStyle={{ fontSize: 16 }}
+          />
         </Card>
       </Col>
       <Col xs={24} sm={12} lg={6}>
-        <Card className="dashboard-card">
+        <Card className="dashboard-card dashboard-summary-card">
           <Statistic title="AGV Count" value={agvCount} />
         </Card>
       </Col>
       <Col xs={24} sm={12} lg={6}>
-        <Card className="dashboard-card">
+        <Card className="dashboard-card dashboard-summary-card">
           <Statistic title="Driving" value={drivingCount} />
         </Card>
       </Col>
       <Col xs={24} sm={12} lg={6}>
-        <Card className="dashboard-card">
-          <Statistic title="Errors" value={errorCount} />
+        <Card className="dashboard-card dashboard-summary-card">
+          <div className="dashboard-summary-row">
+            <Statistic title="Errors" value={errorCount} />
+            <Tag color={errorCount > 0 ? "error" : "success"}>
+              {errorCount > 0 ? "ATTENTION" : "HEALTHY"}
+            </Tag>
+          </div>
         </Card>
       </Col>
     </Row>

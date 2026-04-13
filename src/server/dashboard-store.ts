@@ -1,5 +1,5 @@
 import type {
-  AgvSummary,
+  AgvDetail,
   DashboardEvent,
   DashboardStoreListener
 } from "./types.js";
@@ -7,11 +7,11 @@ import type {
 const MAX_EVENTS = 200;
 
 export class DashboardStore {
-  private readonly agvs = new Map<string, AgvSummary>();
+  private readonly agvs = new Map<string, AgvDetail>();
   private readonly events: DashboardEvent[] = [];
   private readonly listeners = new Set<DashboardStoreListener>();
 
-  updateAgv(summary: AgvSummary) {
+  updateAgv(summary: AgvDetail) {
     this.agvs.set(summary.serialNumber, summary);
     for (const listener of this.listeners) {
       listener.onAgvUpdate?.(summary);

@@ -1,10 +1,10 @@
 import { Card, Table, Tag } from "antd";
-import type { DashboardAgvSummary } from "../types.js";
+import type { DashboardAgvDetail } from "../types.js";
 
 interface AgvTableProps {
-  agvs: DashboardAgvSummary[];
+  agvs: DashboardAgvDetail[];
   selectedSerialNumber?: string;
-  onSelect: (agv: DashboardAgvSummary) => void;
+  onSelect: (agv: DashboardAgvDetail) => void;
 }
 
 export function AgvTable({

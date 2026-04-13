@@ -1,8 +1,8 @@
-import { Card, Descriptions, Empty, Tabs } from "antd";
-import type { DashboardAgvSummary } from "../types.js";
+import { Card, Descriptions, Empty, Table, Tabs, Tag } from "antd";
+import type { DashboardAgvDetail } from "../types.js";
 
 interface AgvDetailProps {
-  agv?: DashboardAgvSummary;
+  agv?: DashboardAgvDetail;
 }
 
 export function AgvDetail({ agv }: AgvDetailProps) {
@@ -31,18 +31,105 @@ export function AgvDetail({ agv }: AgvDetailProps) {
       <Tabs
         style={{ marginTop: 16 }}
         items={[
-          { key: "nodes", label: "Nodes", children: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No node states" /> },
-          { key: "edges", label: "Edges", children: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No edge states" /> },
-          { key: "actions", label: "Actions", children: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No action states" /> },
+          {
+            key: "nodes",
+            label: "Nodes",
+            children:
+              agv.nodeStates.length > 0 ? (
+                <Table
+                  rowKey={(row) => `${row.nodeId}-${row.sequenceId}`}
+                  pagination={false}
+                  size="small"
+                  dataSource={agv.nodeStates}
+                  columns={[
+                    { title: "Node", dataIndex: "nodeId" },
+                    { title: "Seq", dataIndex: "sequenceId" },
+                    {
+                      title: "Released",
+                      dataIndex: "released",
+                      render: (value: boolean) =>
+                        value ? <Tag color="success">YES</Tag> : <Tag>NO</Tag>
+                    }
+                  ]}
+                />
+              ) : (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No node states" />
+              )
+          },
+          {
+            key: "edges",
+            label: "Edges",
+            children:
+              agv.edgeStates.length > 0 ? (
+                <Table
+                  rowKey={(row) => `${row.edgeId}-${row.sequenceId}`}
+                  pagination={false}
+                  size="small"
+                  dataSource={agv.edgeStates}
+                  columns={[
+                    { title: "Edge", dataIndex: "edgeId" },
+                    { title: "Seq", dataIndex: "sequenceId" },
+                    {
+                      title: "Released",
+                      dataIndex: "released",
+                      render: (value: boolean) =>
+                        value ? <Tag color="success">YES</Tag> : <Tag>NO</Tag>
+                    }
+                  ]}
+                />
+              ) : (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No edge states" />
+              )
+          },
+          {
+            key: "actions",
+            label: "Actions",
+            children:
+              agv.actionStates.length > 0 ? (
+                <Table
+                  rowKey={(row) => row.actionId}
+                  pagination={false}
+                  size="small"
+                  dataSource={agv.actionStates}
+                  columns={[
+                    { title: "Action", dataIndex: "actionId" },
+                    { title: "Type", dataIndex: "actionType" },
+                    {
+                      title: "Status",
+                      dataIndex: "actionStatus",
+                      render: (value: string) => <Tag color="processing">{value}</Tag>
+                    }
+                  ]}
+                />
+              ) : (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No action states" />
+              )
+          },
           {
             key: "errors",
             label: "Errors",
-            children: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={agv.errorCount > 0 ? `${agv.errorCount} error(s)` : "No errors"}
-              />
-            )
+            children:
+              agv.errors.length > 0 ? (
+                <Table
+                  rowKey={(row, index) => `${row.errorType}-${index}`}
+                  pagination={false}
+                  size="small"
+                  dataSource={agv.errors}
+                  columns={[
+                    { title: "Type", dataIndex: "errorType" },
+                    {
+                      title: "Level",
+                      dataIndex: "errorLevel",
+                      render: (value: string) => (
+                        <Tag color={value === "FATAL" ? "error" : "warning"}>{value}</Tag>
+                      )
+                    },
+                    { title: "Description", dataIndex: "errorDescription" }
+                  ]}
+                />
+              ) : (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No errors" />
+              )
           }
         ]}
       />

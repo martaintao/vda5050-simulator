@@ -1,4 +1,4 @@
-import { Layout, Spin, Typography } from "antd";
+import { Layout, Menu, Spin, Typography } from "antd";
 import { useEffect, useState } from "react";
 import {
   connectDashboardSocket,
@@ -8,10 +8,11 @@ import {
 } from "./api.js";
 import { AgvDetail } from "./components/agv-detail.js";
 import { AgvTable } from "./components/agv-table.js";
+import { EventsPage } from "./components/events-page.js";
 import { EventTimeline } from "./components/event-timeline.js";
 import { StatusBar } from "./components/status-bar.js";
 import type {
-  DashboardAgvSummary,
+  DashboardAgvDetail,
   DashboardEvent,
   DashboardHealth,
   DashboardSocketMessage
@@ -21,8 +22,11 @@ const { Header, Content } = Layout;
 const { Title, Paragraph } = Typography;
 
 export default function App() {
+  const [activePage, setActivePage] = useState<"dashboard" | "events">(
+    "dashboard"
+  );
   const [health, setHealth] = useState<DashboardHealth | null>(null);
-  const [agvs, setAgvs] = useState<DashboardAgvSummary[]>([]);
+  const [agvs, setAgvs] = useState<DashboardAgvDetail[]>([]);
   const [events, setEvents] = useState<DashboardEvent[]>([]);
   const [selectedSerialNumber, setSelectedSerialNumber] = useState<string>();
 
@@ -50,7 +54,7 @@ export default function App() {
 
     const socket = connectDashboardSocket((message: DashboardSocketMessage) => {
       if (message.type === "agv.snapshot") {
-        const snapshot = message.payload as DashboardAgvSummary;
+        const snapshot = message.payload as DashboardAgvDetail;
         setAgvs((current) => {
           const next = current.filter(
             (item) => item.serialNumber !== snapshot.serialNumber
@@ -85,7 +89,7 @@ export default function App() {
   return (
     <Layout className="dashboard-layout">
       <Header className="dashboard-header">
-        <div>
+        <div className="dashboard-header-inner">
           <Title level={3} className="dashboard-title">
             VDA5050 Simulator Dashboard
           </Title>
@@ -93,23 +97,41 @@ export default function App() {
             Multi-AGV monitoring console built with Ant Design
           </Paragraph>
         </div>
+        <Menu
+          mode="horizontal"
+          selectedKeys={[activePage]}
+          theme="dark"
+          className="dashboard-nav"
+          onClick={(event) =>
+            setActivePage(event.key as "dashboard" | "events")
+          }
+          items={[
+            { key: "dashboard", label: "Dashboard" },
+            { key: "events", label: "Events" }
+          ]}
+        />
       </Header>
       <Content className="dashboard-content">
-        <StatusBar
-          brokerUrl={health.brokerUrl}
-          agvCount={agvs.length}
-          drivingCount={agvs.filter((agv) => agv.driving).length}
-          errorCount={agvs.reduce((sum, agv) => sum + agv.errorCount, 0)}
-        />
-        <div className="dashboard-main">
-          <AgvTable
-            agvs={agvs}
-            selectedSerialNumber={selectedSerialNumber}
-            onSelect={(agv) => setSelectedSerialNumber(agv.serialNumber)}
-          />
-          <AgvDetail agv={selectedAgv} />
-        </div>
-        <EventTimeline events={events} />
+        {activePage === "dashboard" ? (
+          <>
+            <StatusBar
+              brokerUrl={health.brokerUrl}
+              agvCount={agvs.length}
+              drivingCount={agvs.filter((agv) => agv.driving).length}
+              errorCount={agvs.reduce((sum, agv) => sum + agv.errorCount, 0)}
+            />
+            <div className="dashboard-main">
+              <AgvTable
+                agvs={agvs}
+                selectedSerialNumber={selectedSerialNumber}
+                onSelect={(agv) => setSelectedSerialNumber(agv.serialNumber)}
+              />
+              <AgvDetail agv={selectedAgv} />
+            </div>
+          </>
+        ) : (
+          <EventsPage events={events} />
+        )}
       </Content>
     </Layout>
   );

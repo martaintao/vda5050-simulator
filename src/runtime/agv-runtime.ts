@@ -1,5 +1,5 @@
 import { buildFactsheet } from "../protocol/builders/factsheet-builder.js";
-import type { AgvSummary } from "../server/types.js";
+import type { AgvDetail, AgvSummary } from "../server/types.js";
 import { buildInitialStateMessage } from "../protocol/builders/state-builder.js";
 import { HeaderSequence } from "../protocol/header.js";
 import type { MqttEnvelope } from "../mqtt/mqtt-types.js";
@@ -165,6 +165,16 @@ export class AgvRuntime {
       lastNodeId: this.state.lastNodeId,
       position: this.state.position,
       errorCount: this.state.errors.length
+    };
+  }
+
+  getDetail(connected = false): AgvDetail {
+    return {
+      ...this.getSummary(connected),
+      nodeStates: [...this.state.nodeStates],
+      edgeStates: [...this.state.edgeStates],
+      actionStates: [...this.state.actionStates],
+      errors: [...this.state.errors]
     };
   }
 
