@@ -130,7 +130,13 @@ export default function App() {
             </div>
           </>
         ) : (
-          <EventsPage events={events} />
+          <EventsPage
+            events={events}
+            agvOptions={agvs.map((agv) => ({
+              label: agv.serialNumber,
+              value: agv.serialNumber
+            }))}
+          />
         )}
       </Content>
     </Layout>

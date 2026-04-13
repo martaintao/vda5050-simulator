@@ -2,9 +2,12 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { DashboardStore } from "./dashboard-store.js";
 
+type HistoryHandler = (request: Request) => Promise<Response>;
+
 export function createHttpHandler(
   store: DashboardStore,
-  brokerUrl: string
+  brokerUrl: string,
+  historyHandler?: HistoryHandler
 ) {
   return async function handle(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -36,6 +39,10 @@ export function createHttpHandler(
 
     if (url.pathname === "/api/events") {
       return Response.json(store.listEvents());
+    }
+
+    if (url.pathname.startsWith("/api/history/") && historyHandler) {
+      return historyHandler(request);
     }
 
     const dashboardRoot = path.resolve("dist/dashboard");

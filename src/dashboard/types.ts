@@ -53,3 +53,8 @@ export interface DashboardSocketMessage {
   type: "agv.snapshot" | "sim.event";
   payload: DashboardAgvDetail | DashboardEvent;
 }
+
+export interface HistoryQueryResult<T> {
+  total: number;
+  items: T[];
+}

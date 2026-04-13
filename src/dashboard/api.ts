@@ -2,6 +2,7 @@ import type {
   DashboardAgvDetail,
   DashboardEvent,
   DashboardHealth,
+  HistoryQueryResult,
   DashboardSocketMessage
 } from "./types.js";
 
@@ -24,6 +25,27 @@ export function fetchAgvs() {
 
 export function fetchEvents() {
   return fetchJson<DashboardEvent[]>("/api/events");
+}
+
+export function fetchHistoryEvents(params: {
+  serialNumber?: string;
+  type?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  offset?: number;
+}) {
+  const search = new URLSearchParams();
+  if (params.serialNumber) search.set("serialNumber", params.serialNumber);
+  if (params.type) search.set("type", params.type);
+  if (params.from) search.set("from", params.from);
+  if (params.to) search.set("to", params.to);
+  if (params.limit !== undefined) search.set("limit", String(params.limit));
+  if (params.offset !== undefined) search.set("offset", String(params.offset));
+
+  return fetchJson<HistoryQueryResult<DashboardEvent>>(
+    `/api/history/events?${search.toString()}`
+  );
 }
 
 export function connectDashboardSocket(

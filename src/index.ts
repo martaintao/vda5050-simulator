@@ -2,26 +2,43 @@ import { createServer } from "node:http";
 import { loadSimulatorConfig } from "./cli/load-config.js";
 import { createHttpHandler } from "./server/http-server.js";
 import { DashboardStore } from "./server/dashboard-store.js";
+import { createHistoryHandler } from "./server/history-api.js";
 import { DashboardWsHub, attachDashboardWsServer } from "./server/ws-server.js";
 import { SimulatorManager } from "./runtime/simulator-manager.js";
+import { EventRepository } from "./storage/event-repository.js";
+import { StateSnapshotRepository } from "./storage/state-snapshot-repository.js";
+import { createSqliteDatabase } from "./storage/sqlite.js";
 import { createLogger } from "./utils/logger.js";
 
 async function main() {
   const configPath = process.argv[2] ?? "examples/simulator.config.json";
   const config = await loadSimulatorConfig(configPath);
   const dashboardStore = new DashboardStore();
+  const sqlite = createSqliteDatabase("data/simulator.db");
+  const eventRepository = new EventRepository(sqlite);
+  const stateSnapshotRepository = new StateSnapshotRepository(sqlite);
   const manager = new SimulatorManager(
     config.agvs,
     undefined,
     config.brokerUrl,
     config.stateIntervalMs,
-    dashboardStore
+    dashboardStore,
+    eventRepository,
+    stateSnapshotRepository
   );
   const logger = createLogger("simulator");
   const port = Number(process.env.PORT ?? 3000);
 
   await manager.start();
-  const httpHandler = createHttpHandler(dashboardStore, config.brokerUrl);
+  const historyHandler = createHistoryHandler(
+    eventRepository,
+    stateSnapshotRepository
+  );
+  const httpHandler = createHttpHandler(
+    dashboardStore,
+    config.brokerUrl,
+    historyHandler
+  );
   const server = createServer(async (req, res) => {
     const protocol = req.headers.host?.startsWith("localhost") ? "http" : "http";
     const request = new Request(

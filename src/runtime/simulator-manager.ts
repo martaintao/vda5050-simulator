@@ -3,6 +3,8 @@ import type { MqttAdapter, MqttEnvelope } from "../mqtt/mqtt-types.js";
 import { buildConnectionMessage } from "../protocol/builders/connection-builder.js";
 import { buildTopic } from "../protocol/topic.js";
 import { DashboardStore } from "../server/dashboard-store.js";
+import { EventRepository } from "../storage/event-repository.js";
+import { StateSnapshotRepository } from "../storage/state-snapshot-repository.js";
 import { toIsoTimestamp } from "../utils/time.js";
 import type { AgvConfig } from "../config/types.js";
 import { AgvRuntime } from "./agv-runtime.js";
@@ -14,6 +16,8 @@ export class SimulatorManager {
   private readonly mqttBySerial = new Map<string, MqttAdapter>();
   private readonly tickIntervalMs: number;
   private readonly dashboardStore?: DashboardStore;
+  private readonly eventRepository?: EventRepository;
+  private readonly stateSnapshotRepository?: StateSnapshotRepository;
   private timer?: ReturnType<typeof setInterval>;
 
   constructor(
@@ -21,7 +25,9 @@ export class SimulatorManager {
     mqttAdapter?: MqttAdapterProvider,
     brokerUrl?: string,
     tickIntervalMs = 1000,
-    dashboardStore?: DashboardStore
+    dashboardStore?: DashboardStore,
+    eventRepository?: EventRepository,
+    stateSnapshotRepository?: StateSnapshotRepository
   ) {
     for (const config of configs) {
       const runtime = new AgvRuntime(config);
@@ -34,6 +40,8 @@ export class SimulatorManager {
     }
     this.tickIntervalMs = tickIntervalMs;
     this.dashboardStore = dashboardStore;
+    this.eventRepository = eventRepository;
+    this.stateSnapshotRepository = stateSnapshotRepository;
   }
 
   getRuntime(serialNumber: string): AgvRuntime | undefined {
@@ -80,6 +88,14 @@ export class SimulatorManager {
         timestamp: toIsoTimestamp(),
         summary: "connection ONLINE published"
       });
+      this.eventRepository?.insert({
+        timestamp: toIsoTimestamp(),
+        serialNumber: runtime.config.serialNumber,
+        eventType: "connection",
+        topic: connectionTopic,
+        summary: "connection ONLINE published",
+        payloadJson: JSON.stringify(this.buildConnectionEnvelope(runtime, "ONLINE"))
+      });
 
       await mqtt.subscribe(
         [
@@ -98,6 +114,14 @@ export class SimulatorManager {
             timestamp: toIsoTimestamp(),
             summary: `received ${topic.split("/").at(-1)}`
           });
+          this.eventRepository?.insert({
+            timestamp: toIsoTimestamp(),
+            serialNumber: runtime.config.serialNumber,
+            eventType: topic.endsWith("/order") ? "order" : "instantActions",
+            topic,
+            summary: `received ${topic.split("/").at(-1)}`,
+            payloadJson: payload
+          });
 
           const outgoing = runtime.handleMqttMessage(topic, payload);
           for (const message of outgoing) {
@@ -108,6 +132,14 @@ export class SimulatorManager {
               serialNumber: runtime.config.serialNumber,
               timestamp: toIsoTimestamp(),
               summary: `published ${message.topic.split("/").at(-1)}`
+            });
+            this.eventRepository?.insert({
+              timestamp: toIsoTimestamp(),
+              serialNumber: runtime.config.serialNumber,
+              eventType: message.topic.split("/").at(-1) ?? "message",
+              topic: message.topic,
+              summary: `published ${message.topic.split("/").at(-1)}`,
+              payloadJson: message.payload
             });
           }
         }
@@ -144,6 +176,18 @@ export class SimulatorManager {
         timestamp: toIsoTimestamp(),
         summary: "connection OFFLINE published"
       });
+      this.eventRepository?.insert({
+        timestamp: toIsoTimestamp(),
+        serialNumber: runtime.config.serialNumber,
+        eventType: "connection",
+        topic: buildTopic(
+          runtime.config.manufacturer,
+          runtime.config.serialNumber,
+          "connection"
+        ),
+        summary: "connection OFFLINE published",
+        payloadJson: JSON.stringify(this.buildConnectionEnvelope(runtime, "OFFLINE"))
+      });
       await mqtt.disconnect();
     }
   }
@@ -170,6 +214,28 @@ export class SimulatorManager {
         serialNumber: runtime.config.serialNumber,
         timestamp: toIsoTimestamp(),
         summary: "state published"
+      });
+      this.eventRepository?.insert({
+        timestamp: toIsoTimestamp(),
+        serialNumber: runtime.config.serialNumber,
+        eventType: "state",
+        topic: buildTopic(runtime.config.manufacturer, runtime.config.serialNumber, "state"),
+        summary: "state published",
+        payloadJson: JSON.stringify(stateMessage)
+      });
+      this.stateSnapshotRepository?.insert({
+        timestamp: stateMessage.timestamp,
+        serialNumber: runtime.config.serialNumber,
+        orderId: stateMessage.orderId,
+        orderUpdateId: stateMessage.orderUpdateId,
+        driving: stateMessage.driving ? 1 : 0,
+        paused: stateMessage.paused === undefined ? null : stateMessage.paused ? 1 : 0,
+        lastNodeId: stateMessage.lastNodeId,
+        lastNodeSequenceId: stateMessage.lastNodeSequenceId,
+        positionX: stateMessage.agvPosition?.x ?? null,
+        positionY: stateMessage.agvPosition?.y ?? null,
+        positionTheta: stateMessage.agvPosition?.theta ?? null,
+        payloadJson: JSON.stringify(stateMessage)
       });
     }
   }
