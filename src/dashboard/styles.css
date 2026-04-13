@@ -1,0 +1,67 @@
+:root {
+  color-scheme: light;
+  font-family: "SF Pro Display", "Segoe UI", sans-serif;
+  background: #eef3f7;
+  color: #0f172a;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at top left, rgba(13, 148, 136, 0.12), transparent 30%),
+    linear-gradient(180deg, #f8fbfd 0%, #eef3f7 100%);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.dashboard-layout {
+  min-height: 100vh;
+  background: transparent;
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.92);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.dashboard-title,
+.dashboard-subtitle {
+  color: #f8fafc !important;
+  margin: 0 !important;
+}
+
+.dashboard-subtitle {
+  opacity: 0.72;
+}
+
+.dashboard-content {
+  padding: 24px;
+  display: grid;
+  gap: 20px;
+}
+
+.dashboard-main {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.1fr);
+  gap: 20px;
+}
+
+.dashboard-card {
+  min-height: 240px;
+  border-radius: 18px;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+}
+
+@media (max-width: 960px) {
+  .dashboard-content {
+    padding: 16px;
+  }
+
+  .dashboard-main {
+    grid-template-columns: 1fr;
+  }
+}

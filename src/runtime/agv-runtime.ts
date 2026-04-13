@@ -1,4 +1,5 @@
 import { buildFactsheet } from "../protocol/builders/factsheet-builder.js";
+import type { AgvSummary } from "../server/types.js";
 import { buildInitialStateMessage } from "../protocol/builders/state-builder.js";
 import { HeaderSequence } from "../protocol/header.js";
 import type { MqttEnvelope } from "../mqtt/mqtt-types.js";
@@ -150,6 +151,21 @@ export class AgvRuntime {
     }
 
     return message;
+  }
+
+  getSummary(connected = false): AgvSummary {
+    return {
+      manufacturer: this.config.manufacturer,
+      serialNumber: this.config.serialNumber,
+      connected,
+      driving: this.state.driving,
+      paused: this.state.paused,
+      orderId: this.state.orderId,
+      orderUpdateId: this.state.orderUpdateId,
+      lastNodeId: this.state.lastNodeId,
+      position: this.state.position,
+      errorCount: this.state.errors.length
+    };
   }
 
   handleOrder(order: {

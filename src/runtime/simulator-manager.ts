@@ -2,6 +2,8 @@ import { NodeMqttAdapter } from "../mqtt/mqtt-adapter.js";
 import type { MqttAdapter, MqttEnvelope } from "../mqtt/mqtt-types.js";
 import { buildConnectionMessage } from "../protocol/builders/connection-builder.js";
 import { buildTopic } from "../protocol/topic.js";
+import { DashboardStore } from "../server/dashboard-store.js";
+import { toIsoTimestamp } from "../utils/time.js";
 import type { AgvConfig } from "../config/types.js";
 import { AgvRuntime } from "./agv-runtime.js";
 
@@ -11,22 +13,27 @@ export class SimulatorManager {
   private readonly runtimes = new Map<string, AgvRuntime>();
   private readonly mqttBySerial = new Map<string, MqttAdapter>();
   private readonly tickIntervalMs: number;
+  private readonly dashboardStore?: DashboardStore;
   private timer?: ReturnType<typeof setInterval>;
 
   constructor(
     configs: AgvConfig[],
     mqttAdapter?: MqttAdapterProvider,
     brokerUrl?: string,
-    tickIntervalMs = 1000
+    tickIntervalMs = 1000,
+    dashboardStore?: DashboardStore
   ) {
     for (const config of configs) {
-      this.runtimes.set(config.serialNumber, new AgvRuntime(config));
+      const runtime = new AgvRuntime(config);
+      this.runtimes.set(config.serialNumber, runtime);
       this.mqttBySerial.set(
         config.serialNumber,
         this.createAdapter(config, mqttAdapter, brokerUrl)
       );
+      dashboardStore?.updateAgv(runtime.getSummary(false));
     }
     this.tickIntervalMs = tickIntervalMs;
+    this.dashboardStore = dashboardStore;
   }
 
   getRuntime(serialNumber: string): AgvRuntime | undefined {
@@ -65,6 +72,14 @@ export class SimulatorManager {
       await mqtt.publish(
         this.buildConnectionEnvelope(runtime, "ONLINE")
       );
+      this.dashboardStore?.updateAgv(runtime.getSummary(true));
+      this.dashboardStore?.pushEvent({
+        type: "connection",
+        topic: connectionTopic,
+        serialNumber: runtime.config.serialNumber,
+        timestamp: toIsoTimestamp(),
+        summary: "connection ONLINE published"
+      });
 
       await mqtt.subscribe(
         [
@@ -76,9 +91,24 @@ export class SimulatorManager {
           )
         ],
         async (topic, payload) => {
+          this.dashboardStore?.pushEvent({
+            type: topic.endsWith("/order") ? "order" : "instantActions",
+            topic,
+            serialNumber: runtime.config.serialNumber,
+            timestamp: toIsoTimestamp(),
+            summary: `received ${topic.split("/").at(-1)}`
+          });
+
           const outgoing = runtime.handleMqttMessage(topic, payload);
           for (const message of outgoing) {
             await mqtt.publish(message);
+            this.dashboardStore?.pushEvent({
+              type: message.topic.split("/").at(-1) ?? "message",
+              topic: message.topic,
+              serialNumber: runtime.config.serialNumber,
+              timestamp: toIsoTimestamp(),
+              summary: `published ${message.topic.split("/").at(-1)}`
+            });
           }
         }
       );
@@ -102,6 +132,18 @@ export class SimulatorManager {
       }
 
       await mqtt.publish(this.buildConnectionEnvelope(runtime, "OFFLINE"));
+      this.dashboardStore?.updateAgv(runtime.getSummary(false));
+      this.dashboardStore?.pushEvent({
+        type: "connection",
+        topic: buildTopic(
+          runtime.config.manufacturer,
+          runtime.config.serialNumber,
+          "connection"
+        ),
+        serialNumber: runtime.config.serialNumber,
+        timestamp: toIsoTimestamp(),
+        summary: "connection OFFLINE published"
+      });
       await mqtt.disconnect();
     }
   }
@@ -116,10 +158,18 @@ export class SimulatorManager {
       runtime.tick(deltaSeconds);
 
       const stateMessage = runtime.buildStateMessage();
+      this.dashboardStore?.updateAgv(runtime.getSummary(true));
       await mqtt.publish({
         topic: buildTopic(runtime.config.manufacturer, runtime.config.serialNumber, "state"),
         payload: JSON.stringify(stateMessage),
         qos: 0
+      });
+      this.dashboardStore?.pushEvent({
+        type: "state",
+        topic: buildTopic(runtime.config.manufacturer, runtime.config.serialNumber, "state"),
+        serialNumber: runtime.config.serialNumber,
+        timestamp: toIsoTimestamp(),
+        summary: "state published"
       });
     }
   }
