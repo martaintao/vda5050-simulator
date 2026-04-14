@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs";
+import path from "node:path";
 import Database from "better-sqlite3";
 
 const CREATE_EVENTS_TABLE = `
@@ -31,6 +33,10 @@ const CREATE_STATE_SNAPSHOTS_TABLE = `
 `;
 
 export function createSqliteDatabase(filename: string) {
+  if (filename !== ":memory:") {
+    mkdirSync(path.dirname(filename), { recursive: true });
+  }
+
   const db = new Database(filename);
 
   db.exec(CREATE_EVENTS_TABLE);

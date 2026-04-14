@@ -17,6 +17,7 @@ body {
 }
 
 .dashboard-layout {
+  height: 100vh;
   min-height: 100vh;
   background: transparent;
 }
@@ -90,7 +91,14 @@ body {
 
 .dashboard-events-page {
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 16px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dashboard-events-page > * {
   min-height: 0;
 }
 
@@ -105,8 +113,77 @@ body {
   margin-bottom: 0;
 }
 
+.dashboard-events-tabs.ant-tabs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.dashboard-events-tabs > .ant-tabs-nav {
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.dashboard-events-tabs > .ant-tabs-content-holder {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dashboard-events-tabs .ant-tabs-content,
+.dashboard-events-tabs .ant-tabs-tabpane {
+  height: 100%;
+  min-height: 0;
+}
+
+.dashboard-events-tab-pane,
+.dashboard-events-panel-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dashboard-events-panel-shell > .dashboard-card {
+  min-height: 0;
+}
+
 .dashboard-events-card .ant-card-body {
   padding: 12px;
+}
+
+.dashboard-events-table-card {
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dashboard-events-table-card .ant-card-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dashboard-events-table-card .ant-table-wrapper,
+.dashboard-events-table-card .ant-spin-nested-loading,
+.dashboard-events-table-card .ant-spin-container,
+.dashboard-events-table-card .ant-table,
+.dashboard-events-table-card .ant-table-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.dashboard-events-table-card .ant-table-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 .dashboard-main .dashboard-card {
